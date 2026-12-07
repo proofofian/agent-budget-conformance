@@ -71,4 +71,7 @@ def run_scenario(adapter: WalletAdapter, scenario: Scenario) -> ScenarioResult:
 
 
 def run_suite(adapter: WalletAdapter, scenarios: list[Scenario]) -> list[ScenarioResult]:
-    return [run_scenario(adapter, s) for s in scenarios]
+    try:
+        return [run_scenario(adapter, s) for s in scenarios]
+    finally:
+        adapter.close()

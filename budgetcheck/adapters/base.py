@@ -50,3 +50,6 @@ class WalletAdapter(ABC):
 
     def reset(self) -> None:
         """Clear spending state between scenarios."""
+
+    def close(self) -> None:
+        """Release anything the adapter created (accounts, connections) after the run."""

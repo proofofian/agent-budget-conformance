@@ -32,21 +32,33 @@ def find_networks_json(explicit: Optional[str] = None) -> Path:
     raise PolarError("Could not find Polar's networks.json. Set BUDGETCHECK_POLAR_JSON to its path.")
 
 
-def load_lnd_nodes(networks_json: Path, network_name: str) -> dict[str, dict]:
+def load_network(networks_json: Path, network_name: str) -> dict:
     data = json.loads(networks_json.read_text(encoding="utf-8"))
     for net in data.get("networks", []):
         if net.get("name") == network_name:
-            nodes = net.get("nodes", {}).get("lightning", [])
-            return {n["name"]: n for n in nodes if n.get("implementation") == "LND"}
+            return net
     names = [n.get("name") for n in data.get("networks", [])]
     raise PolarError(f"No network named {network_name!r} in {networks_json}. Found: {names}")
 
 
+def load_lnd_nodes(networks_json: Path, network_name: str) -> dict[str, dict]:
+    """LND nodes only. Lightning Terminal (litd) nodes run LND inside too but are listed separately."""
+    nodes = load_network(networks_json, network_name).get("nodes", {}).get("lightning", [])
+    return {n["name"]: n for n in nodes if n.get("implementation") == "LND"}
+
+
+def container_name(network: dict, node_name: str) -> str:
+    return f"polar-n{network['id']}-{node_name}"
+
+
 class LndRest:
-    def __init__(self, node: dict):
+    """REST client for one node. Pass macaroon_hex to act with a narrower credential
+    (for example a Lightning Terminal account macaroon) instead of the admin macaroon."""
+
+    def __init__(self, node: dict, macaroon_hex: Optional[str] = None):
         self.name = node["name"]
         self.base = f"https://127.0.0.1:{node['ports']['rest']}"
-        self.macaroon = Path(node["paths"]["adminMacaroon"]).read_bytes().hex()
+        self.macaroon = macaroon_hex or Path(node["paths"]["adminMacaroon"]).read_bytes().hex()
         ctx = ssl.create_default_context(cafile=node["paths"]["tlsCert"])
         ctx.check_hostname = False
         self.ctx = ctx

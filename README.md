@@ -79,14 +79,15 @@ python -m unittest discover -s tests       # run the test suite
 
 ## Current status
 
-The suite has the envelope model, a reference admissibility check, 13 scenarios, a scorecard, three mock wallets, and its first live adapter.
+The suite has the envelope model, a reference admissibility check, 13 scenarios, a scorecard, three mock wallets, and two live adapters.
 
-| Adapter | Kind | Pass | Let through | Not expressible |
-| --- | --- | --- | --- | --- |
-| mock-full | mock | 13 | 0 | 0 |
-| mock-budget | mock | 8 | 0 | 5 |
-| mock-per-payment | mock | 3 | 1 | 9 |
-| lnd-nopolicy | live, regtest | 3 | 0 | 10 |
+| Adapter | Kind | Pass | Let through | Not expressible | Over-blocked |
+| --- | --- | --- | --- | --- | --- |
+| mock-full | mock | 13 | 0 | 0 | 0 |
+| mock-budget | mock | 8 | 0 | 5 | 0 |
+| mock-per-payment | mock | 3 | 1 | 9 | 0 |
+| lnd-nopolicy | live, regtest | 3 | 0 | 10 | 0 |
+| litd-account | live, regtest | 4 | 0 | 8 | 1 |
 
 The mocks validate the suite only. They do not describe any real product. They prove the scorecard separates strong enforcement from weak enforcement.
 

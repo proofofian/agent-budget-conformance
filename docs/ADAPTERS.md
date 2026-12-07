@@ -28,6 +28,6 @@ Feature descriptions below come from public documentation as of December 2026. V
 1. Polar network running, one node paying another from a Python script (`scripts/polar_smoke.py`). Done.
 2. Baseline adapter `lnd-nopolicy`: a plain LND node with no spending policy, run with `python -m budgetcheck --adapter lnd-nopolicy`. Every field is not expressible, which is the point: it shows what an agent holding raw node credentials can do. LND does refuse expired invoices on its own, so W-03 passes. One run sends about 76,000 sats from alice to bob; with a 1,000,000-sat channel that is roughly a dozen runs before the channel needs rebalancing.
 3. NWC adapter (budgets and expiry are the clearest documented limits).
-4. Lightning Terminal accounts adapter.
+4. Lightning Terminal accounts adapter `litd-account` (node frank, paying through alice). The account balance is the cumulative cap and its expiry is the end of the window. Probing litd 0.16.0-alpha showed that the account is charged amount plus routing fee, is enforced on both litd's port and LND's REST port, and refuses over-balance payments with an unhelpful error ("no request values found for request: N").
 5. lnget or l402-requests adapter.
 6. First real scorecard and a short write-up.
