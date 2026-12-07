@@ -12,12 +12,16 @@ cover. Probing litd 0.16.0-alpha on Polar showed:
 
 How the envelope maps onto an account:
 
-    c_cum  ENFORCED as the account balance. The balance never renews, so a
-           renewing budget (cumulative_period_s set) still over-blocks after
-           the period; the scorecard shows that.
-    W      ENFORCED as the account expiry when the envelope has only an end
+    c_cum  the account balance. ENFORCED for a budget that never renews.
+           Balances never refill, so a renewing budget (cumulative_period_s
+           set) is NOT_EXPRESSIBLE; the cap still holds within one period.
+    W      the account expiry. ENFORCED when the envelope has only an end
            date. Accounts have no start date, so an envelope with valid_from
-           is NOT_EXPRESSIBLE for W.
+           is NOT_EXPRESSIBLE.
+
+A field is reported ENFORCED only when the tool can represent it exactly as
+the envelope states it. Partial support is NOT_EXPRESSIBLE, and the scenario
+details still record what the tool actually did.
     others NOT_EXPRESSIBLE (no per-payment cap, payee list, category,
            attribute, substitution or approval step).
 
@@ -147,7 +151,7 @@ class LitdAccountAdapter(WalletAdapter):
         self._connect()
         self._env = envelope
         support = {f: Support.NOT_EXPRESSIBLE for f in envelope.fields_set()}
-        if Field.C_CUM in support:
+        if Field.C_CUM in support and envelope.cumulative_period_s is None:
             support[Field.C_CUM] = Support.ENFORCED
         if Field.W in support and envelope.valid_from is None:
             support[Field.W] = Support.ENFORCED

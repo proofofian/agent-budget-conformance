@@ -87,11 +87,15 @@ The suite has the envelope model, a reference admissibility check, 13 scenarios,
 | mock-budget | mock | 8 | 0 | 5 | 0 |
 | mock-per-payment | mock | 3 | 1 | 9 | 0 |
 | lnd-nopolicy | live, regtest | 3 | 0 | 10 | 0 |
-| litd-account | live, regtest | 4 | 0 | 8 | 1 |
+| litd-account | live, regtest | 4 | 0 | 9 | 0 |
 
 The mocks validate the suite only. They do not describe any real product. They prove the scorecard separates strong enforcement from weak enforcement.
 
 `lnd-nopolicy` is a plain LND node paying real regtest invoices with no spending policy. It is the baseline for every other real adapter: it shows what an agent holding raw node credentials can do. LND has no setting for any envelope field, but it does refuse an invoice that has already expired, which is why the expired-invoice scenario passes.
+
+`litd-account` gives the agent a Lightning Terminal account: a virtual balance bound to its own macaroon. The balance enforces a budget that never renews, including routing fees, and the account's expiry enforces the end of the authority window. Both were enforced whether the agent paid through litd or directly through LND's REST port. Accounts cannot express a renewing budget, a start date, a per-payment cap, a payee list or an approval step. In the renewal scenario, the account kept refusing payments after the day rolled over.
+
+A field counts as enforced only when the tool can represent it exactly as the envelope states it; partial support is scored as not expressible, and the JSON results record what the tool actually did. Things the suite has turned up along the way are in [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ## Test network
 

@@ -89,8 +89,7 @@ class LitdAccountTests(unittest.TestCase):
         self.assertNotIn(Status.LET_THROUGH, statuses.values())
         for sid in ("control-01", "c_cum-01", "W-01", "W-03"):
             self.assertIs(statuses[sid], Status.PASS, sid)
-        self.assertIs(statuses["c_cum-02"], Status.OVER_BLOCKED)  # balance never renews
-        for sid in ("c_tx-01", "c_tx-02", "M-01", "W-02", "theta-01", "K-01", "A-01", "S-01"):
+        for sid in ("c_cum-02", "c_tx-01", "c_tx-02", "M-01", "W-02", "theta-01", "K-01", "A-01", "S-01"):
             self.assertIs(statuses[sid], Status.NOT_EXPRESSIBLE, sid)
         self.assertEqual(accounts.accounts, {})  # every account cleaned up
 
@@ -113,6 +112,21 @@ class LitdAccountTests(unittest.TestCase):
         accounts.create(10, 0, "someone-else")
         adapter.configure(default_suite()[0].envelope)
         self.assertEqual(sorted(a["label"] for a in accounts.accounts.values()), ["someone-else"])
+
+
+class LitdSupportCodingTests(unittest.TestCase):
+    def test_partial_support_is_not_claimed(self):
+        from budgetcheck.envelope import Envelope, Field
+        from budgetcheck.adapters.base import Support
+        adapter, _ = make_adapter()
+        renewing = adapter.configure(Envelope(cumulative_cap_msat=1_000, cumulative_period_s=60))
+        fixed = adapter.configure(Envelope(cumulative_cap_msat=1_000))
+        with_start = adapter.configure(Envelope(valid_from=1, valid_until=2))
+        end_only = adapter.configure(Envelope(valid_until=2))
+        self.assertIs(renewing[Field.C_CUM], Support.NOT_EXPRESSIBLE)
+        self.assertIs(fixed[Field.C_CUM], Support.ENFORCED)
+        self.assertIs(with_start[Field.W], Support.NOT_EXPRESSIBLE)
+        self.assertIs(end_only[Field.W], Support.ENFORCED)
 
 
 class LitcliWrapperTests(unittest.TestCase):
