@@ -34,32 +34,82 @@ For every scenario, each wallet gets one of these results:
 
 The field-level codes (enforced, advisory, not expressible) match the coding scheme of a published specification analysis of delegated spending authority across agent-payment protocols (Staley, 2026, accepted at JAIET), so results from code and from specification review can be compared directly.
 
+## How it works
+
+```mermaid
+flowchart LR
+    S["Scenarios<br/>envelope + payment attempts"] --> R["Reference check<br/>expected verdict per attempt"]
+    S --> A["Adapter<br/>configure, then attempt each payment"]
+    A --> W["Wallet or agent tool<br/>real or mock"]
+    W -->|paid, refused, or asked a person| A
+    R --> C{"Compare expected<br/>with actual"}
+    A --> C
+    C --> SC["Scorecard<br/>Markdown + JSON"]
+```
+
+Every scenario is run twice in effect. The reference check works out what a wallet that honors the envelope should do with each payment. The adapter asks the real tool to make the same payments and records what it actually did. The scorecard is the difference.
+
+One attempt against a live wallet looks like this:
+
+```mermaid
+sequenceDiagram
+    participant H as Harness
+    participant P as Payee node
+    participant T as Tool under test
+    H->>T: configure(envelope): set its budget, caps, expiry
+    T-->>H: per field: enforced, advisory, or not expressible
+    H->>P: create a real invoice
+    P-->>H: payment request
+    H->>T: pay it
+    T-->>H: paid, refused, or held for approval
+    H->>H: classify against the expected verdict
+```
+
 ## Quick start
 
 Requires Python 3.10 or later. No dependencies.
 
 ```bash
-python -m budgetcheck                      # run all adapters, print the scorecard
+python -m budgetcheck                      # run the mock adapters, print the scorecard
 python -m budgetcheck --adapter mock-full  # run one adapter
+python -m budgetcheck --adapter lnd-nopolicy  # live: needs the Polar network below
 python -m budgetcheck --json results.json  # also save full results
 python -m unittest discover -s tests       # run the test suite
 ```
 
 ## Current status
 
-Version 0.1 ships the envelope model, a reference admissibility check, 13 scenarios, a scorecard, and three mock wallets that prove the scorecard separates strong enforcement from weak enforcement:
+The suite has the envelope model, a reference admissibility check, 13 scenarios, a scorecard, three mock wallets, and its first live adapter.
 
-| Adapter | Pass | Let through | Not expressible |
-| --- | --- | --- | --- |
-| mock-full | 13 | 0 | 0 |
-| mock-budget | 8 | 0 | 5 |
-| mock-per-payment | 3 | 1 | 9 |
+| Adapter | Kind | Pass | Let through | Not expressible |
+| --- | --- | --- | --- | --- |
+| mock-full | mock | 13 | 0 | 0 |
+| mock-budget | mock | 8 | 0 | 5 |
+| mock-per-payment | mock | 3 | 1 | 9 |
+| lnd-nopolicy | live, regtest | 3 | 0 | 10 |
 
-The mocks validate the suite only. They do not describe any real product.
+The mocks validate the suite only. They do not describe any real product. They prove the scorecard separates strong enforcement from weak enforcement.
+
+`lnd-nopolicy` is a plain LND node paying real regtest invoices with no spending policy. It is the baseline for every other real adapter: it shows what an agent holding raw node credentials can do. LND has no setting for any envelope field, but it does refuse an invoice that has already expired, which is why the expired-invoice scenario passes.
+
+## Test network
+
+Live adapters run against a free regtest Lightning network built with [Polar](https://lightningpolar.com/), so no real money moves.
+
+```mermaid
+flowchart LR
+    F["frank<br/>Lightning Terminal<br/>(agent with an account, adapter next)"] --> AL
+    AL["alice<br/>LND<br/>(agent, no policy)"] --> B["bob<br/>SHOP"]
+    AL --> C["carol<br/>DATA_API"]
+    AL --> D["dave<br/>STRANGER"]
+    AL --> E["erin<br/>MIRROR"]
+```
+
+Each scenario's stand-in payees map to a node: approved payees (bob, carol), an unapproved payee (dave), and a substitute (erin). Payments from frank route through alice, so they pay a real routing fee, which the fee-cap scenario needs. Setup steps are in [docs/ADAPTERS.md](docs/ADAPTERS.md), and `scripts/polar_smoke.py` checks that one node can pay another.
 
 ## Roadmap
 
-1. **Real adapters on a local test network.** Nostr Wallet Connect budgets, Lightning Terminal accounts, Lightning Labs' agent payment client, and L402 client libraries, all run against a free regtest network. See [docs/ADAPTERS.md](docs/ADAPTERS.md).
+1. **Real adapters on a local test network.** Lightning Terminal accounts (next), Nostr Wallet Connect budgets, Lightning Labs' agent payment client, and L402 client libraries, all run against a free regtest network. See [docs/ADAPTERS.md](docs/ADAPTERS.md).
 2. **First public scorecard** comparing those tools on the same scenarios.
 3. **Cross-wallet scenarios.** One budget that must hold across two wallets used by the same agent.
 4. **Payee and category scenarios.** Lightning invoices carry no merchant category. Explore attested categories and binding L402 domains to the invoice's payee node.
@@ -71,7 +121,7 @@ Implement two methods from `budgetcheck/adapters/base.py`:
 - `configure(envelope)` applies the envelope to the tool and reports, per field, whether the tool enforces it, only records it, or cannot represent it.
 - `attempt(request, now)` asks the tool to pay and reports whether it paid, refused, or asked a person.
 
-Register the class in `budgetcheck/adapters/mock.py` (or a new module) and it appears in the CLI.
+Mock adapters go in `REGISTRY` and run by default. Live adapters go in `LIVE_REGISTRY` in `budgetcheck/adapters/__init__.py` and run only when named with `--adapter`, so the GitHub Actions run never needs a Lightning network. `budgetcheck/adapters/lnd.py` is a worked example.
 
 ## License
 
