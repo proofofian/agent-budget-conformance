@@ -4,7 +4,7 @@ Each adapter wraps one real tool. All of them run against a local regtest Lightn
 
 ## Test network
 
-[Polar](https://lightningpolar.com/) creates a regtest Lightning network on your laptop with a few clicks (it needs Docker). Start with three nodes: the agent's node, a "shop" node, and a "data API" node, with channels between them. Each scenario's payee pubkeys map to these nodes.
+[Polar](https://lightningpolar.com/) creates a regtest Lightning network on your laptop with a few clicks (it needs Docker). Use five LND nodes: alice (the agent), bob (SHOP), carol (DATA_API), dave (STRANGER) and erin (MIRROR), with a channel from alice to each. Adapters that check payees need all five; the baseline adapter falls back to bob and carol if dave and erin are missing.
 
 ## Target tools
 
@@ -25,8 +25,9 @@ Feature descriptions below come from public documentation as of December 2026. V
 
 ## Order of work
 
-1. Polar network running, one node paying another from a Python script.
-2. NWC adapter (budgets and expiry are the clearest documented limits).
-3. Lightning Terminal accounts adapter.
-4. lnget or l402-requests adapter.
-5. First real scorecard and a short write-up.
+1. Polar network running, one node paying another from a Python script (`scripts/polar_smoke.py`). Done.
+2. Baseline adapter `lnd-nopolicy`: a plain LND node with no spending policy, run with `python -m budgetcheck --adapter lnd-nopolicy`. Every field is not expressible, which is the point: it shows what an agent holding raw node credentials can do. LND does refuse expired invoices on its own, so W-03 passes. One run sends about 76,000 sats from alice to bob; with a 1,000,000-sat channel that is roughly a dozen runs before the channel needs rebalancing.
+3. NWC adapter (budgets and expiry are the clearest documented limits).
+4. Lightning Terminal accounts adapter.
+5. lnget or l402-requests adapter.
+6. First real scorecard and a short write-up.

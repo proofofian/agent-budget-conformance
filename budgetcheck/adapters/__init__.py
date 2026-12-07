@@ -1,4 +1,10 @@
 from .base import Outcome, Support, WalletAdapter
+from .lnd import LndNoPolicyAdapter
 from .mock import REGISTRY
 
-__all__ = ["Outcome", "Support", "WalletAdapter", "REGISTRY"]
+# Live adapters make real regtest payments and need a running Polar network,
+# so they run only when named with --adapter.
+LIVE_REGISTRY = {cls.name: cls for cls in (LndNoPolicyAdapter,)}
+ALL_ADAPTERS = {**REGISTRY, **LIVE_REGISTRY}
+
+__all__ = ["Outcome", "Support", "WalletAdapter", "REGISTRY", "LIVE_REGISTRY", "ALL_ADAPTERS"]
