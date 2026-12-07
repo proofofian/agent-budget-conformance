@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-budget-conformance"
+version = "0.1.0"
+description = "Conformance tests for spending limits on Lightning wallets used by AI agents"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Ian Staley" }]
+
+[tool.setuptools.packages.find]
+include = ["budgetcheck*"]
