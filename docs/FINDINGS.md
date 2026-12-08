@@ -38,3 +38,37 @@ The number changes with every request. The litd log contains the same line and n
 ## LND (0.20.0-beta, Polar)
 
 - With no policy layer, LND enforces none of the envelope fields. It does refuse to pay an invoice that has already expired: `invoice expired. Valid until <time>`.
+
+## Alby Hub (v1.24.9, Polar)
+
+Alby Hub on an LND node, with app connections served over Nostr Wallet Connect (NIP-47) through a local relay.
+
+### Refusals
+
+Both refusals come back as NIP-47 error responses with a code and a message, and nothing is charged.
+
+- **Over budget:** `QUOTA_EXCEEDED: Your app does not have enough budget remaining to make this payment. Please review this app in the connections page of your Alby Hub.`
+- **Expired connection:** `EXPIRED: This app has expired`
+
+Unlike litd's over-balance refusal, both say why the payment was refused.
+
+### Budget renewal periods
+
+`budgetRenewal` accepts only `daily`, `weekly`, `monthly`, `yearly` or `never`, so the shortest renewal period is one day. Testing renewal therefore takes a real-time run of at least a day, and the suite skips `c_cum-02` for this adapter.
+
+### Invalid renewal values return HTTP 500
+
+Creating a connection (`POST /api/apps`) with any other value, for example `hourly`, `minutely`, `PT1H` or `3600`, is rejected with HTTP 500 rather than 400:
+
+```
+HTTP 500
+{"message":"Failed to save app: invalid budget renewal. Must be one of daily,weekly,monthly,yearly,never"}
+```
+
+A client that treats 5xx as a server fault worth retrying will retry a request that can never succeed.
+
+**Status.** Not yet reported. Before filing, check the issue tracker and retest on the latest release.
+
+### Creating connections is rate-limited
+
+`POST /api/apps` returns HTTP 429 `{"message":"rate limit exceeded"}` when connections are created in quick succession. Waiting about 5 seconds between attempts was enough. A test run that creates one connection per scenario has to back off and retry.
