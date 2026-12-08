@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional
+from typing import Callable, Optional
 
 from .adapters.base import SkipScenario, Support, WalletAdapter
 from .envelope import Verdict
@@ -76,8 +76,19 @@ def run_scenario(adapter: WalletAdapter, scenario: Scenario) -> ScenarioResult:
     return ScenarioResult(scenario.id, scenario.violation, adapter.name, status, support, results)
 
 
-def run_suite(adapter: WalletAdapter, scenarios: list[Scenario]) -> list[ScenarioResult]:
+def run_suite(adapter: WalletAdapter, scenarios: list[Scenario],
+              on_start: Optional[Callable[[Scenario], None]] = None,
+              on_result: Optional[Callable[[ScenarioResult], None]] = None) -> list[ScenarioResult]:
+    """Run every scenario in order. The optional callbacks report progress as it happens."""
+    results = []
     try:
-        return [run_scenario(adapter, s) for s in scenarios]
+        for scenario in scenarios:
+            if on_start:
+                on_start(scenario)
+            result = run_scenario(adapter, scenario)
+            results.append(result)
+            if on_result:
+                on_result(result)
+        return results
     finally:
         adapter.close()

@@ -13,3 +13,6 @@ authors = [{ name = "Ian Staley" }]
 
 [tool.setuptools.packages.find]
 include = ["budgetcheck*"]
+
+[tool.setuptools.package-data]
+"budgetcheck.web" = ["static/*.html"]

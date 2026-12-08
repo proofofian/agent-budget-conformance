@@ -77,6 +77,16 @@ python -m budgetcheck --json results.json  # also save full results
 python -m unittest discover -s tests       # run the test suite
 ```
 
+### Dashboard
+
+```bash
+python -m budgetcheck.web                  # opens http://127.0.0.1:8765/
+```
+
+A local web page for running the suite and reading the results. Pick a wallet, press **Run 13 scenarios**, and each scenario is scored as it finishes. Opening a scenario shows the rules the wallet was given, every payment the agent attempted, what the rules required, and what the wallet actually did, including its exact refusal message. **Compare wallets** puts every wallet's last run side by side.
+
+The dashboard uses only the Python standard library. It listens on 127.0.0.1 only and accepts runs only from its own page. Finished runs are saved in `.budgetcheck-ui/`, which git ignores.
+
 ## Current status
 
 The suite has the envelope model, a reference admissibility check, 13 scenarios, a scorecard, three mock wallets, and three live adapters.

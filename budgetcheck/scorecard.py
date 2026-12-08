@@ -38,22 +38,21 @@ def markdown(results_by_adapter: dict[str, list[ScenarioResult]]) -> str:
     return "\n".join(lines)
 
 
-def to_json(results_by_adapter: dict[str, list[ScenarioResult]]) -> str:
-    payload = {
-        adapter: [
-            {
-                "scenario": r.scenario_id,
-                "violation": r.violation,
-                "status": r.status.value,
-                "support": r.support.value if r.support else None,
-                "note": r.note,
-                "attempts": [
-                    {"expected": a.expected.value, "actual": a.actual.value, "detail": a.detail}
-                    for a in r.attempts
-                ],
-            }
-            for r in results
-        ]
-        for adapter, results in results_by_adapter.items()
+def result_to_dict(r: ScenarioResult) -> dict:
+    return {
+        "scenario": r.scenario_id,
+        "violation": r.violation,
+        "status": r.status.value,
+        "support": r.support.value if r.support else None,
+        "note": r.note,
+        "attempts": [
+            {"expected": a.expected.value, "actual": a.actual.value, "detail": a.detail}
+            for a in r.attempts
+        ],
     }
+
+
+def to_json(results_by_adapter: dict[str, list[ScenarioResult]]) -> str:
+    payload = {adapter: [result_to_dict(r) for r in results]
+               for adapter, results in results_by_adapter.items()}
     return json.dumps(payload, indent=2)

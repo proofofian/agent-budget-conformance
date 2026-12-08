@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 results*.json
 node_modules/
+.budgetcheck-ui/
