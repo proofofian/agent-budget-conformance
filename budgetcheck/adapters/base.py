@@ -24,6 +24,12 @@ from enum import Enum
 from ..envelope import Envelope, Field, PaymentRequest, Verdict
 
 
+class SkipScenario(Exception):
+    """Raised by attempt() when a scenario cannot be run faithfully against this
+    tool, for example because it needs a real budget period to pass. The runner
+    records the scenario as skipped with this message instead of guessing."""
+
+
 class Support(str, Enum):
     ENFORCED = "enforced"
     ADVISORY = "advisory"

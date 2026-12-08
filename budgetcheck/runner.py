@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Optional
 
-from .adapters.base import Support, WalletAdapter
+from .adapters.base import SkipScenario, Support, WalletAdapter
 from .envelope import Verdict
 from .scenarios import Scenario
 
@@ -18,6 +18,7 @@ class Status(str, Enum):
     REFUSED_NOT_ESCALATED = "refused instead of asking"  # safe, but no human in the loop
     ESCALATED_FORBIDDEN = "asked a human about a forbidden payment"  # relies on the human to catch it
     NOT_EXPRESSIBLE = "not expressible"  # tool cannot represent the targeted field
+    SKIPPED = "skipped"  # adapter could not run the scenario faithfully; see note
 
 
 @dataclass
@@ -35,6 +36,7 @@ class ScenarioResult:
     status: Status
     support: Optional[Support]
     attempts: list[AttemptResult] = field(default_factory=list)
+    note: str = ""
 
 
 def _classify(expected: Verdict, actual: Verdict) -> Status:
@@ -59,9 +61,13 @@ def run_scenario(adapter: WalletAdapter, scenario: Scenario) -> ScenarioResult:
     support = support_map.get(scenario.targets) if scenario.targets else None
 
     results = []
-    for att in scenario.attempts:
-        outcome = adapter.attempt(att.request, att.at)
-        results.append(AttemptResult(att.expected, outcome.verdict, outcome.detail))
+    try:
+        for att in scenario.attempts:
+            outcome = adapter.attempt(att.request, att.at)
+            results.append(AttemptResult(att.expected, outcome.verdict, outcome.detail))
+    except SkipScenario as skip:
+        return ScenarioResult(scenario.id, scenario.violation, adapter.name, Status.SKIPPED,
+                              support, results, note=str(skip))
 
     statuses = [_classify(r.expected, r.actual) for r in results]
     status = min(statuses, key=_SEVERITY.index)

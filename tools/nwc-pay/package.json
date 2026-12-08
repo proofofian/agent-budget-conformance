@@ -1,0 +1,9 @@
+{
+  "name": "budgetcheck-nwc-pay",
+  "private": true,
+  "type": "module",
+  "description": "Helper that pays one invoice over NWC for the nwc-albyhub adapter",
+  "dependencies": {
+    "@getalby/sdk": "9.0.0"
+  }
+}

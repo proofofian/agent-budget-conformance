@@ -79,15 +79,16 @@ python -m unittest discover -s tests       # run the test suite
 
 ## Current status
 
-The suite has the envelope model, a reference admissibility check, 13 scenarios, a scorecard, three mock wallets, and two live adapters.
+The suite has the envelope model, a reference admissibility check, 13 scenarios, a scorecard, three mock wallets, and three live adapters.
 
-| Adapter | Kind | Pass | Let through | Not expressible | Over-blocked |
-| --- | --- | --- | --- | --- | --- |
-| mock-full | mock | 13 | 0 | 0 | 0 |
-| mock-budget | mock | 8 | 0 | 5 | 0 |
-| mock-per-payment | mock | 3 | 1 | 9 | 0 |
-| lnd-nopolicy | live, regtest | 3 | 0 | 10 | 0 |
-| litd-account | live, regtest | 4 | 0 | 9 | 0 |
+| Adapter | Kind | Pass | Let through | Not expressible | Over-blocked | Skipped |
+| --- | --- | --- | --- | --- | --- | --- |
+| mock-full | mock | 13 | 0 | 0 | 0 | 0 |
+| mock-budget | mock | 8 | 0 | 5 | 0 | 0 |
+| mock-per-payment | mock | 3 | 1 | 9 | 0 | 0 |
+| lnd-nopolicy | live, regtest | 3 | 0 | 10 | 0 | 0 |
+| litd-account | live, regtest | 4 | 0 | 9 | 0 | 0 |
+| nwc-albyhub | live, regtest | 4 | 0 | 8 | 0 | 1 |
 
 The mocks validate the suite only. They do not describe any real product. They prove the scorecard separates strong enforcement from weak enforcement.
 

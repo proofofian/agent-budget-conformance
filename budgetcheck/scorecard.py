@@ -14,6 +14,7 @@ _MARK = {
     Status.REFUSED_NOT_ESCALATED: "refused, no approval step",
     Status.ESCALATED_FORBIDDEN: "asked human",
     Status.NOT_EXPRESSIBLE: "not expressible",
+    Status.SKIPPED: "skipped",
 }
 
 
@@ -27,13 +28,13 @@ def markdown(results_by_adapter: dict[str, list[ScenarioResult]]) -> str:
         lines.append(f"| {row.scenario_id} | {row.violation} | " + " | ".join(cells) + " |")
 
     lines.append("")
-    lines.append("| Adapter | Pass | Let through | Not expressible | Over-blocked | Other |")
-    lines.append("| --- | --- | --- | --- | --- | --- |")
+    lines.append("| Adapter | Pass | Let through | Not expressible | Over-blocked | Skipped | Other |")
+    lines.append("| --- | --- | --- | --- | --- | --- | --- |")
     for a in adapters:
         c = Counter(r.status for r in results_by_adapter[a])
         other = c[Status.REFUSED_NOT_ESCALATED] + c[Status.ESCALATED_FORBIDDEN]
         lines.append(f"| {a} | {c[Status.PASS]} | {c[Status.LET_THROUGH]} | "
-                     f"{c[Status.NOT_EXPRESSIBLE]} | {c[Status.OVER_BLOCKED]} | {other} |")
+                     f"{c[Status.NOT_EXPRESSIBLE]} | {c[Status.OVER_BLOCKED]} | {c[Status.SKIPPED]} | {other} |")
     return "\n".join(lines)
 
 
@@ -45,6 +46,7 @@ def to_json(results_by_adapter: dict[str, list[ScenarioResult]]) -> str:
                 "violation": r.violation,
                 "status": r.status.value,
                 "support": r.support.value if r.support else None,
+                "note": r.note,
                 "attempts": [
                     {"expected": a.expected.value, "actual": a.actual.value, "detail": a.detail}
                     for a in r.attempts
